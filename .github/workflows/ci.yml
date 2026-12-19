@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Unit tests and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+
+  pipeline:
+    name: Full pipeline on sample data (PostgreSQL + dbt + model)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bahn
+          POSTGRES_USER: bahn
+          POSTGRES_PASSWORD: bahn
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bahn" --health-interval 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      DBT_PROFILES_DIR: dbt
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Make and load a synthetic month
+        run: |
+          python scripts/make_sample_data.py --out data/sample/sample.parquet --days 21
+          python -m ingest.load_history --file data/sample/sample.parquet --month sample
+      - name: dbt build (models + data tests)
+        run: dbt build --project-dir dbt
+      - name: Train the model
+        run: python -m ml.train
+      - name: Check the API serves the trained model
+        run: |
+          uvicorn api.main:app --port 8000 &
+          sleep 5
+          curl -sf localhost:8000/health
+          curl -sf -X POST localhost:8000/predict -H 'content-type: application/json' \
+            -d '{"station_name":"Berlin Hauptbahnhof","train_type":"RE","line":"RE1","planned_time":"2026-12-21T08:12:00"}'

@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: fct_stops
+    description: Every stop at our Berlin and Brandenburg stations with delay, lateness and time attributes.
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: state
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Berlin', 'Brandenburg']
+      - name: is_late
+        description: true if the train ran and was 6 or more minutes late; null if canceled.
+
+  - name: station_daily
+    description: Stops, cancellations and punctuality per station and day.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ['station_name', 'service_date']
+    columns:
+      - name: punctuality
+        data_tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: line_hourly
+    description: Punctuality per line, hour of day and weekday/weekend.
+    columns:
+      - name: punctuality
+        data_tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: ml_training_stops
+    description: Features and label for the delay model. Only stops that ran.
+    columns:
+      - name: is_late
+        data_tests: [not_null]

@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Data as loaded by ingest/load_history.py, not changed in any way.
+    tables:
+      - name: stops
+        description: One row per train stop at one of our stations (from the piebro/deutsche-bahn-data monthly files).
+        columns:
+          - name: id
+            data_tests: [not_null]
+          - name: eva
+            data_tests: [not_null]

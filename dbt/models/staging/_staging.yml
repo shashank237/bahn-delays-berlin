@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_stops
+    description: Clean train stops with delays in minutes. One row per stop_id.
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: eva
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stations')
+                field: eva
+      - name: planned_time
+        data_tests: [not_null]
+      - name: service_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['long_distance', 'regional', 's_bahn']

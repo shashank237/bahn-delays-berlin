@@ -1,0 +1,32 @@
+name: bahn
+version: "1.0.0"
+profile: bahn
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Deutsche Bahn counts a stop as punctual if it is less than 6 minutes late.
+  late_threshold_min: 6
+
+seeds:
+  bahn:
+    +schema: ref
+    stations:
+      +column_types:
+        eva: text
+
+models:
+  bahn:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

@@ -1,0 +1,9 @@
+.git
+.env
+.venv*
+data
+ml/artifacts
+dbt/target
+dbt/logs
+__pycache__
+.pytest_cache
