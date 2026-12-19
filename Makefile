@@ -12,10 +12,10 @@ down:
 
 sample:        ## try everything with a small synthetic month (no download)
 	$(RUN) python scripts/make_sample_data.py --out data/sample/sample.parquet
-	$(RUN) python -m ingest.load_history --file data/sample/sample.parquet --month sample
+	$(RUN) python -m ingest.load_history --file data/sample/sample.parquet --month 2026-01
 
 history:       ## load the last 6 real months from the public dataset
-	$(RUN) python -m ingest.load_history --last 6
+	$(RUN) python -m ingest.load_history --last 6 --replace-all
 
 transform:     ## dbt: build models and run all data tests
 	$(RUN) dbt build --project-dir dbt

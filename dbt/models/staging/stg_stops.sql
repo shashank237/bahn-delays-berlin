@@ -57,9 +57,14 @@ select
     case
         when train_type in ('ICE', 'IC', 'EC', 'ECE', 'EN', 'NJ', 'RJ', 'RJX', 'FLX', 'TGV', 'ES') then 'long_distance'
         when train_type = 'S' then 's_bahn'
+        when train_type = 'BUS' then 'replacement_bus'   -- buses that replace trains during construction work
         else 'regional'
     end as service_category,
     -- Long-distance trains have no line number, so we group them by train type.
     coalesce(line_number, train_type) as line_label
 from cleaned
 where planned_time is not null
+  -- Each monthly file is sorted by *actual* time, so the June file also holds a few stops planned
+  -- for 31 May that ran after midnight. Those are only the late ones, which would make May look
+  -- terrible. Keep each stop only in the month it was planned for.
+  and to_char(planned_time, 'YYYY-MM') = source_month

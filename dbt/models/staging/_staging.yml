@@ -19,4 +19,4 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: ['long_distance', 'regional', 's_bahn']
+                values: ['long_distance', 'regional', 's_bahn', 'replacement_bus']

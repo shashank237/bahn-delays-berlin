@@ -1,4 +1,4 @@
--- The main fact table: every stop at our 34 Berlin and Brandenburg stations,
+-- The main fact table: every train stop at our 34 Berlin and Brandenburg stations,
 -- with the station name, state and time attributes the dashboard and model need.
 
 with stops as (
@@ -42,3 +42,5 @@ select
     end as is_late
 from stops
 inner join stations on stops.eva = stations.eva
+-- Replacement buses run on roads with different timetables, so they are left out of train punctuality.
+where stops.service_category != 'replacement_bus'

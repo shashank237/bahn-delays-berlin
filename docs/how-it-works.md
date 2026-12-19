@@ -29,6 +29,12 @@ dbt runs SQL `select` statements in the right order and saves the results as vie
 - **staging** (`stg_stops`): technical cleaning only. Removes duplicates (a train crossing midnight
   at the end of a month is in two files, `distinct on (id)` keeps the newest), computes delays in
   minutes, and groups train types.
+  It also keeps each stop only in the month it was planned for. The monthly files are cut by
+  *actual* time, so the June file holds a few stops planned for 31 May that ran after midnight,
+  and those are only the late ones. Without this rule May showed 30% punctuality. A good example
+  of a data quality problem you only find by looking at the numbers.
+- Replacement buses (`train_type = 'BUS'`) are left out of `fct_stops`: they are not trains and
+  have their own timetables.
 - **marts**: business tables. `fct_stops` is the fact table (one row per stop). `station_daily` and
   `line_hourly` are aggregates for the dashboard. `ml_training_stops` is the model input.
 - **seed** (`stations.csv`): a small CSV that dbt loads as a table. It is our list of stations.

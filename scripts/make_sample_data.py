@@ -33,7 +33,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="data/sample/sample.parquet")
     parser.add_argument("--start", default="2026-01-05")
-    parser.add_argument("--days", type=int, default=28)
+    parser.add_argument("--days", type=int, default=26)  # stay inside January
     parser.add_argument("--stations", type=int, default=8, help="how many stations from the seed file")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

@@ -45,7 +45,7 @@ jobs:
       - name: Make and load a synthetic month
         run: |
           python scripts/make_sample_data.py --out data/sample/sample.parquet --days 21
-          python -m ingest.load_history --file data/sample/sample.parquet --month sample
+          python -m ingest.load_history --file data/sample/sample.parquet --month 2026-01
       - name: dbt build (models + data tests)
         run: dbt build --project-dir dbt
       - name: Train the model

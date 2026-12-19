@@ -23,14 +23,41 @@ late. The model is served by a **FastAPI** service. Everything runs with one com
 "Late" uses Deutsche Bahn's own definition: a stop is punctual if the train is less than
 6 minutes late. Canceled stops are counted separately and left out of delay numbers.
 
-## Results
+## Results (June to November 2026)
 
-_To be filled in after the first run on real data (6 months, Jun to Nov 2026)._
+![Dashboard](docs/dashboard.png)
 
-| | ROC AUC | Brier score |
-|---|---|---|
-| Baseline: late rate of the same line at the same hour | | |
-| Gradient-boosted trees | | |
+3.47 million train stops at 34 stations (replacement buses left out).
+
+| | Punctuality (under 6 min late) | Canceled | Average delay |
+|---|---|---|---|
+| All trains | 92.0% | 5.1% | 2.1 min |
+| S-Bahn | 96.5% | 5.6% | 1.2 min |
+| Regional (RE, RB, ODEG, NEB, FEX) | 86.5% | 3.9% | 2.7 min |
+| Long-distance (ICE, IC, EC, ...) | 53.0% | 5.5% | 14.6 min |
+
+What stands out:
+
+- **Long-distance trains drag the big stations down.** Berlin Hauptbahnhof (83.5%) and Spandau (83.0%)
+  are among the least punctual stations because ICE and IC trains arrive there after hundreds of
+  kilometres. Stations served mostly by S-Bahn, like Friedrichstraße (96.2%), are the most punctual.
+- **Brandenburg is less punctual than Berlin** (89.0% vs 92.7%). The worst stations are Ludwigsfelde and
+  Jüterbog (both on the RE3 and RE4 south of Berlin) and Lübbenau (RE2, RE7, RE20).
+- **Afternoon is worse than the morning rush.** Regional trains on weekdays are 89.7% punctual at 7:00
+  but only 81.9% at 17:00 and 18:00, because delays build up over the day.
+- **Worst regional lines:** RE4 (70.4%), RE5 (73.6%), RE8 (79.1%). Best: FEX airport express (93.2%).
+- **June was the worst month** (88.5% punctual, 8.0% canceled), the other months were between 92% and 93%.
+
+**Model** (trained on 2.6 million stops from June to 24 October, tested on 0.67 million stops from 25 October to 30 November):
+
+| | ROC AUC | Average precision | Brier score |
+|---|---|---|---|
+| Baseline: late rate of the same line at the same hour | 0.781 | 0.294 | 0.0550 |
+| Gradient-boosted trees | **0.807** | **0.338** | **0.0527** |
+
+The model beats the baseline on every metric, but not by much. Timetable information alone
+(station, line, time) can only explain part of the delays. The next step is to add live
+information such as the delay of the same train at its previous stops, and weather.
 
 ## Data
 
@@ -79,7 +106,7 @@ You need Docker Desktop and `make`.
 cp .env.example .env
 make up          # PostgreSQL, API on :8000, dashboard on :8501
 make sample      # a small synthetic month, to try everything in two minutes
-make history     # or: the last 6 real months (a few minutes, needs internet)
+make history     # or: the last 6 real months (about 2 minutes, needs internet; replaces the sample)
 make pipeline    # dbt build + train the model
 ```
 

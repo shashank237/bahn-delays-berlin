@@ -17,6 +17,7 @@ from ingest.db import connect  # noqa: E402
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 st.set_page_config(page_title="Bahn delays Berlin", layout="wide")
+STATE_COLORS = {"Berlin": "#1f5fbf", "Brandenburg": "#e07b39"}
 
 
 @st.cache_data(ttl=600)
@@ -65,10 +66,11 @@ stations = query("""
     order by punctuality
 """, (start, end, states, categories))
 fig = px.bar(stations, x="punctuality", y="station_name", color="state", orientation="h",
+             color_discrete_map=STATE_COLORS,
              hover_data=["stops"], height=max(400, 22 * len(stations)))
 lowest = stations.punctuality.min() if len(stations) else 0
 fig.update_layout(xaxis_tickformat=".0%", yaxis_title=None, xaxis_title="Share of stops less than 6 min late",
-                  xaxis_range=[max(0, float(lowest) - 0.05), 1])
+                  xaxis_range=[max(0, float(lowest) - 0.05), 1], yaxis_categoryorder="total ascending")
 st.plotly_chart(fig, width="stretch")
 
 # --- Trend ------------------------------------------------------------------
@@ -80,7 +82,7 @@ daily = query("""
     where service_date between %s and %s and state = any(%s) and service_category = any(%s)
     group by service_date, state order by service_date
 """, (start, end, states, categories))
-fig = px.line(daily, x="service_date", y="punctuality", color="state")
+fig = px.line(daily, x="service_date", y="punctuality", color="state", color_discrete_map=STATE_COLORS)
 fig.update_layout(yaxis_tickformat=".0%", xaxis_title=None)
 st.plotly_chart(fig, width="stretch")
 

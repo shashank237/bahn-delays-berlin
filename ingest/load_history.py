@@ -12,9 +12,11 @@ Usage:
     python -m ingest.load_history --months 2026-06 2026-07 2026-08
     python -m ingest.load_history --last 6          # the last 6 finished months
     python -m ingest.load_history --file local.parquet --month 2026-11   # from a local file
+    python -m ingest.load_history --last 6 --replace-all   # drop everything loaded before
 """
 import argparse
 import csv
+import os
 from datetime import date
 from pathlib import Path
 
@@ -47,8 +49,16 @@ def last_months(n, today=None):
 def read_month(source, evas, month):
     """Return the rows for our stations as a list of tuples in RAW_COLUMNS order."""
     con = duckdb.connect()
+    con.execute("set enable_progress_bar = false")
     if source.startswith("http"):
         con.execute("install httpfs; load httpfs;")
+        # Only needed behind a corporate/cloud proxy; does nothing on a normal laptop.
+        proxy = os.getenv("HTTPS_PROXY") or os.getenv("https_proxy")
+        if proxy:
+            con.execute(f"set http_proxy = '{proxy.split('://')[-1]}'")
+        ca_file = os.getenv("SSL_CERT_FILE") or os.getenv("REQUESTS_CA_BUNDLE")
+        if ca_file:
+            con.execute(f"set ca_cert_file = '{ca_file}'")
     select = ", ".join(name for name, _ in RAW_COLUMNS if name != "source_month")
     eva_list = ", ".join(f"'{e}'" for e in evas)  # values come from our own seed file
     query = f"""
@@ -65,7 +75,9 @@ def main():
     group.add_argument("--months", nargs="+", help="months as YYYY-MM")
     group.add_argument("--last", type=int, help="load the last N finished months")
     group.add_argument("--file", help="a local parquet file in the same format (use with --month)")
-    parser.add_argument("--month", help="month label for --file, e.g. 2026-11")
+    parser.add_argument("--month", help="month of the data in --file, e.g. 2026-11")
+    parser.add_argument("--replace-all", action="store_true",
+                        help="empty raw.stops first (e.g. to remove the synthetic sample month)")
     args = parser.parse_args()
 
     evas = station_evas()
@@ -79,6 +91,10 @@ def main():
 
     with connect() as conn:
         create_raw_table(conn)
+        if args.replace_all:
+            with conn.cursor() as cur:
+                cur.execute("truncate raw.stops")
+            conn.commit()
         for month, source in jobs:
             print(f"{month}: reading {source}")
             rows = read_month(source, evas, month)
